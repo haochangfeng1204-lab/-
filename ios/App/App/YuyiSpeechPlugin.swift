@@ -17,20 +17,23 @@ public final class YuyiSpeechPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthe
         let timeout: DispatchWorkItem
     }
 
-    private let synthesizer = AVSpeechSynthesizer()
-    private let audioSession = AVAudioSession.sharedInstance()
+    private lazy var synthesizer: AVSpeechSynthesizer = {
+        let synthesizer = AVSpeechSynthesizer()
+        synthesizer.delegate = self
+        synthesizer.usesApplicationAudioSession = true
+        return synthesizer
+    }()
+    private lazy var audioSession = AVAudioSession.sharedInstance()
     private var playback: Playback?
 
     public override func load() {
-        synthesizer.delegate = self
-        synthesizer.usesApplicationAudioSession = true
         NotificationCenter.default.addObserver(
             self, selector: #selector(appDidEnterBackground(_:)),
             name: UIApplication.didEnterBackgroundNotification, object: nil
         )
         NotificationCenter.default.addObserver(
             self, selector: #selector(audioWasInterrupted(_:)),
-            name: AVAudioSession.interruptionNotification, object: audioSession
+            name: AVAudioSession.interruptionNotification, object: nil
         )
     }
 
