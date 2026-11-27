@@ -1,0 +1,10 @@
+{
+  "appId": "local.yuyi.preview",
+  "appName": "语隅",
+  "webDir": "www",
+  "ios": {
+    "preferredContentMode": "mobile",
+    "contentInset": "automatic",
+    "backgroundColor": "#122e25"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+www/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+DerivedData/
+*.xcarchive
+*.ipa
+.DS_Store

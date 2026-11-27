@@ -1,0 +1,12 @@
+语隅 常见用法 / Yuyi usage examples
+
+Bilingual sentences: the Tatoeba community, via the 2026-11-21 English and Mandarin detailed exports and their direct translation links.
+Sentence authors and links to the original Tatoeba sentences are displayed beside each pair. Sentence text is shown as supplied in the export.
+Text: Creative Commons Attribution 2.0 France unless otherwise indicated by the source.
+A small number of examples and collocations are original to Yuyi and carry no Tatoeba citation.
+https://creativecommons.org/licenses/by/2.0/fr/
+https://tatoeba.org/en/downloads
+https://downloads.tatoeba.org/exports/per_language/
+
+Collocations are ECDICT headwords found in at least two distinct English Tatoeba sentences in this filtered bilingual corpus. They are ranked by occurrences within this corpus.
+ECDICT is provided under the MIT License, included at ../dictionary/ATTRIBUTION.txt.

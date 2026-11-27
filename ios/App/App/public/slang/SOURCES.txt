@@ -1,0 +1,18 @@
+English slang and internet language
+
+Definitions and usage labels adapted from contributors to English Wiktionary.
+Every result links to its source page and its contributor history.
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#Licensing_of_Content
+
+Extraction by Kaikki.org using Wiktextract from the 2026-10-01 English Wiktionary dump.
+https://kaikki.org/dictionary/English/tags/AH/slang/index.html
+https://kaikki.org/dictionary/English/tags/V-/Internet/index.html
+https://github.com/tatuylonen/wiktextract
+
+语隅 selected English senses tagged slang or Internet, normalized whitespace and
+lookup keys, and retained at most eight definitions and their usage labels per
+headword. Source quotations and usage examples were omitted.
+When requested, 语隅 uses an on-device model to generate Simplified Chinese
+translations of individual definitions. Those translations are also CC BY-SA 4.0.

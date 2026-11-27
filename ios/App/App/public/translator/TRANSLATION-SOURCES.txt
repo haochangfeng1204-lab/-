@@ -1,0 +1,18 @@
+Translation engine and model sources
+
+Browser wrapper: runonweb, Copyright (c) 2026 Miguel Ángel Durán, MIT.
+https://github.com/midudev/runonweb.ai/tree/878f193348e76af50d97c539972ef383f6be824e
+The upstream MIT license is reproduced in LICENSE. TypeScript was stripped
+for native browser modules, and same-origin WASM downloads use session cookies.
+
+Bergamot runtime: @mkljczk/bergamot-translator 0.4.16, MPL 2.0.
+https://www.npmjs.com/package/@mkljczk/bergamot-translator/v/0.4.16
+https://github.com/browsermt/bergamot-translator
+https://www.mozilla.org/MPL/2.0/
+
+Firefox Translations models: Mozilla and its contributors, MPL 2.0.
+https://github.com/mozilla/translations
+Original model registry: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json
+Pinned model mirror: https://huggingface.co/midudev/firefox-translations/tree/6f6acd72c26975a06a8e61b72d1fbacbd184c23f
+The browser downloads one language direction when requested, then runs the model
+locally. The model files are available from that mirror under their original license.

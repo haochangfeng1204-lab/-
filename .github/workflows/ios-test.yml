@@ -1,0 +1,70 @@
+name: iPhone simulator
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 18
+    env:
+      APP_BUNDLE_ID: local.yuyi.preview
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify offline resources
+        run: node scripts/verify.mjs
+
+      - name: Build for the iPhone simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/yuyi" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Install and launch on an iPhone simulator
+        run: |
+          set -euo pipefail
+          simulator="$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+
+          devices = json.load(sys.stdin)["devices"]
+          for runtime, candidates in sorted(devices.items(), reverse=True):
+              if ".iOS-" not in runtime:
+                  continue
+              for device in candidates:
+                  if device["name"].startswith("iPhone") and device["isAvailable"]:
+                      print(device["udid"])
+                      sys.exit(0)
+          sys.exit("No iPhone simulator is available.")
+          ')"
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          app="$RUNNER_TEMP/yuyi/Build/Products/Debug-iphonesimulator/App.app"
+          test -s "$app/public/index.html"
+          test -s "$app/public/usage/SUMMARY.json"
+          xcrun simctl install "$simulator" "$app"
+          launch="$(xcrun simctl launch "$simulator" "$APP_BUNDLE_ID")"
+          echo "$launch"
+          pid="${launch##*: }"
+          [[ "$pid" =~ ^[0-9]+$ ]]
+          sleep 5
+          kill -0 "$pid"
+          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/yuyi-iphone.png"
+
+      - name: Save simulator screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: yuyi-iphone-simulator
+          path: ${{ runner.temp }}/yuyi-iphone.png
+          if-no-files-found: error
+          retention-days: 14
