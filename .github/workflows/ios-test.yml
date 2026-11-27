@@ -20,18 +20,8 @@ jobs:
       - name: Verify offline resources
         run: node scripts/verify.mjs
 
-      - name: Build for the iPhone simulator
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          xcodebuild -project ios/App/App.xcodeproj \
-            -scheme App \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/yuyi" \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-      - name: Install and launch on an iPhone simulator
+      - name: Start the iPhone simulator
+        id: boot
         run: |
           set -euo pipefail
           simulator="$(xcrun simctl list devices available --json | python3 -c '
@@ -48,18 +38,47 @@ jobs:
           sys.exit("No iPhone simulator is available.")
           ')"
           xcrun simctl boot "$simulator"
-          xcrun simctl bootstatus "$simulator" -b
+          echo "simulator=$simulator" >> "$GITHUB_OUTPUT"
+
+      - name: Build for the iPhone simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/yuyi" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Install and launch on an iPhone simulator
+        timeout-minutes: 6
+        env:
+          SIMULATOR_ID: ${{ steps.boot.outputs.simulator }}
+        run: |
+          set -euo pipefail
+          retry_simctl() {
+            local attempt
+            for attempt in {1..6}; do
+              if /usr/bin/perl -e 'alarm shift; exec @ARGV' 18 xcrun simctl "$@"; then
+                return 0
+              fi
+              sleep 3
+            done
+            return 1
+          }
+
           app="$RUNNER_TEMP/yuyi/Build/Products/Debug-iphonesimulator/App.app"
           test -s "$app/public/index.html"
           test -s "$app/public/usage/SUMMARY.json"
-          xcrun simctl install "$simulator" "$app"
-          launch="$(xcrun simctl launch "$simulator" "$APP_BUNDLE_ID")"
+          retry_simctl install "$SIMULATOR_ID" "$app"
+          launch="$(retry_simctl launch "$SIMULATOR_ID" "$APP_BUNDLE_ID")"
           echo "$launch"
           pid="${launch##*: }"
           [[ "$pid" =~ ^[0-9]+$ ]]
           sleep 5
           kill -0 "$pid"
-          xcrun simctl io "$simulator" screenshot "$RUNNER_TEMP/yuyi-iphone.png"
+          xcrun simctl io "$SIMULATOR_ID" screenshot "$RUNNER_TEMP/yuyi-iphone.png"
 
       - name: Save simulator screenshot
         uses: actions/upload-artifact@v4
