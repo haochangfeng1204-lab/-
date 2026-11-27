@@ -52,6 +52,7 @@ jobs:
             build
 
       - name: Install and launch on an iPhone simulator
+        id: launch
         timeout-minutes: 6
         env:
           SIMULATOR_ID: ${{ steps.boot.outputs.simulator }}
@@ -72,18 +73,64 @@ jobs:
           test -s "$app/public/index.html"
           test -s "$app/public/usage/SUMMARY.json"
           retry_simctl install "$SIMULATOR_ID" "$app"
-          launch="$(retry_simctl launch "$SIMULATOR_ID" "$APP_BUNDLE_ID")"
+          launch="$(retry_simctl launch \
+            --stdout="$RUNNER_TEMP/yuyi-app.log" \
+            --stderr="$RUNNER_TEMP/yuyi-app-errors.log" \
+            "$SIMULATOR_ID" "$APP_BUNDLE_ID")"
           echo "$launch"
           pid="${launch##*: }"
           [[ "$pid" =~ ^[0-9]+$ ]]
-          sleep 5
-          kill -0 "$pid"
-          xcrun simctl io "$SIMULATOR_ID" screenshot "$RUNNER_TEMP/yuyi-iphone.png"
+          cat > "$RUNNER_TEMP/check-screen.swift" <<'SWIFT'
+          import Foundation
+          import CoreGraphics
+          import ImageIO
+
+          let imageURL = URL(fileURLWithPath: CommandLine.arguments[1])
+          guard let source = CGImageSourceCreateWithURL(imageURL as CFURL, nil),
+                let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { exit(1) }
+          let width = 32
+          let height = 64
+          var pixels = [UInt8](repeating: 0, count: width * height * 4)
+          let showingDictionary = pixels.withUnsafeMutableBytes { bytes in
+              guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
+                                            bitsPerComponent: 8, bytesPerRow: width * 4,
+                                            space: CGColorSpaceCreateDeviceRGB(),
+                                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+              else { return false }
+              context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+              var banner = 0
+              var results = 0
+              for offset in stride(from: 0, to: bytes.count, by: 4) {
+                  let r = bytes[offset], g = bytes[offset + 1], b = bytes[offset + 2]
+                  if r < 45 && (35...75).contains(g) && (22...65).contains(b) { banner += 1 }
+                  if r > 224 && g > 224 && b > 224 { results += 1 }
+              }
+              return banner > 200 && results > 350
+          }
+          exit(showingDictionary ? 0 : 1)
+          SWIFT
+          swiftc "$RUNNER_TEMP/check-screen.swift" -o "$RUNNER_TEMP/check-screen"
+          for attempt in {1..12}; do
+            kill -0 "$pid"
+            if /usr/bin/perl -e 'alarm shift; exec @ARGV' 15 xcrun simctl io \
+              "$SIMULATOR_ID" screenshot "$RUNNER_TEMP/yuyi-iphone.png" &&
+              "$RUNNER_TEMP/check-screen" "$RUNNER_TEMP/yuyi-iphone.png"; then
+              echo "Dictionary screen is visible."
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::App launched but the dictionary screen did not become visible."
+          exit 1
 
       - name: Save simulator screenshot
+        if: ${{ always() && steps.launch.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
           name: yuyi-iphone-simulator
-          path: ${{ runner.temp }}/yuyi-iphone.png
-          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/yuyi-iphone.png
+            ${{ runner.temp }}/yuyi-app.log
+            ${{ runner.temp }}/yuyi-app-errors.log
+          if-no-files-found: warn
           retention-days: 14
